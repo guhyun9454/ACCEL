@@ -17,7 +17,8 @@ import sys
 import pandas as pd
 
 LOCALE = {"zh": "ZH-CN", "de": "DE-DE", "ar": "AR-XY", "hi": "HI-IN",
-          "es": "ES-LA", "fr": "FR-FR", "pt": "PT-BR", "ja": "JA-JP", "ko": "KO-KR"}
+          "es": "ES-LA", "fr": "FR-FR", "pt": "PT-BR", "ja": "JA-JP", "ko": "KO-KR",
+          "it": "IT-IT", "id": "ID-ID", "bn": "BN-BD"}
 RAW = sys.argv[1]
 LANGS = sys.argv[2:] or list(LOCALE)
 HERE = os.path.dirname(os.path.abspath(__file__))

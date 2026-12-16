@@ -40,7 +40,8 @@ XCSQA_TASKS = ('xcsqa_en', 'xcsqa_zh', 'xcsqa_de', 'xcsqa_ar', 'xcsqa_hi',
 # MMMLU (MMLU test human-translated by OpenAI), one task per language; data_mmmlu/process.py. The 'mmlu'
 # substring keeps MMLU's per-subject system message.
 MMMLU_TASKS = ('mmmlu_zh', 'mmmlu_de', 'mmmlu_ar', 'mmmlu_hi',
-               'mmmlu_es', 'mmmlu_fr', 'mmmlu_pt', 'mmmlu_ja', 'mmmlu_ko')
+               'mmmlu_es', 'mmmlu_fr', 'mmmlu_pt', 'mmmlu_ja', 'mmmlu_ko',
+               'mmmlu_it', 'mmmlu_id', 'mmmlu_bn')
 
 
 def parse_arguments():
