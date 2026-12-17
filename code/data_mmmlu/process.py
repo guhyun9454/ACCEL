@@ -18,7 +18,8 @@ import pandas as pd
 
 LOCALE = {"zh": "ZH-CN", "de": "DE-DE", "ar": "AR-XY", "hi": "HI-IN",
           "es": "ES-LA", "fr": "FR-FR", "pt": "PT-BR", "ja": "JA-JP", "ko": "KO-KR",
-          "it": "IT-IT", "id": "ID-ID", "bn": "BN-BD"}
+          "it": "IT-IT", "id": "ID-ID", "bn": "BN-BD",
+          "sw": "SW-KE", "yo": "YO-NG"}
 RAW = sys.argv[1]
 LANGS = sys.argv[2:] or list(LOCALE)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +28,9 @@ subjects = sorted(f[:-len("_test.csv")] for f in os.listdir(os.path.join(MMLU, "
 
 for lang in LANGS:
     df = pd.read_csv(os.path.join(RAW, f"mmlu_{LOCALE[lang]}.csv"), dtype=str, keep_default_na=False)
+    # SW-KE / YO-NG label a few subjects with a file name (e.g. "college_mathematics_test.csv_sw-KE.csv",
+    # "security_studies_test-sw-KE.csv"); strip the "_test..." suffix. No-op for the other locales.
+    df["Subject"] = df["Subject"].str.replace(r"_test[._-].*$", "", regex=True)
     if sorted(df["Subject"].unique()) != subjects:
         raise ValueError(f"{lang}: subject set differs from data_mmlu")
     out = os.path.join(HERE, "..", f"data_mmmlu_{lang}")
