@@ -5,7 +5,7 @@ loaded exactly as in eval_clm.main, so the identity and cyclic views must equal 
 Cyclic, Partial Cyclic, ACCEL) can then be replayed offline from any starting order. Questions stay in file order.
 Subjects (MMLU: 57) are concatenated; subj holds the index into subjects. Resumable: a partial file is written every --save_every questions.
 
-usage: python perm24.py --model <hf id> --task arc --out <dir> [--cache_dir DIR] [--limit N]
+usage: python perm24.py --model <hf id> --task arc --out <dir> [--cache_dir DIR] [--limit N] [--orders d4]
 """
 import argparse, itertools, os, time
 import numpy as np
@@ -19,6 +19,9 @@ ap.add_argument("--task", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--cache_dir", default=None)
 ap.add_argument("--limit", type=int, default=0)
+ap.add_argument("--orders", default="all", choices=["all", "d4", "d4new"],
+                help="k=4 only. d4: the 8 orders closed under the rotations and ACCEL's Latin schedule, enough to restart every method from each "
+                     "of them; d4new: the 4 of them that are not rotations")
 ap.add_argument("--save_every", type=int, default=200)
 a = ap.parse_args()
 
@@ -29,6 +32,11 @@ args = argparse.Namespace(pretrained_model_path=a.model, option_id_set=IDS, skip
 subjects, few_shot, prepare_samples, prepare_fn = prepare_eval(args, f"{a.task},0,perm")
 perms = np.array(sorted(itertools.permutations(range(k))), np.int8)      # debias_utils.permute_options order; slot -> content
 V = len(perms)
+D4 = ["ABCD", "ADCB", "BADC", "BCDA", "CBAD", "CDAB", "DABC", "DCBA"]
+if a.orders != "all":
+    assert k == 4
+    names = D4 if a.orders == "d4" else ["ADCB", "BADC", "CBAD", "DCBA"]
+    sel = [i for i, p in enumerate(perms) if "".join("ABCD"[c] for c in p) in names]; assert len(sel) == len(names)
 samples, subj = [], []
 for si, name in enumerate(subjects):
     new = prepare_samples(name)
@@ -42,6 +50,8 @@ if a.limit:                                                               # smok
     keep = np.unique(np.linspace(0, len(samples) - 1, a.limit).astype(int)); samples = [samples[i] for i in keep]; subj = [subj[i] for i in keep]
 else:
     keep = np.arange(len(samples))
+if a.orders != "all":                                                     # after the prompt checks: keep the selected views only
+    samples = [([s[0][v] for v in sel],) + tuple(s[1:]) for s in samples]; perms = perms[sel]; V = len(perms)
 y = np.array([IDS.index(s[2]) for s in samples], np.int16)
 
 toker = AutoTokenizer.from_pretrained(a.model, add_bos_token=False, add_eos_token=False, cache_dir=a.cache_dir)
@@ -53,7 +63,7 @@ print(f"[model] {a.model} dtype={model.dtype} gpu={torch.cuda.get_device_name(0)
 fn = prepare_fn(model, toker, [])
 
 os.makedirs(a.out, exist_ok=True)
-name = f"{a.out}/{a.task}__{a.model.split('/')[-1]}" + (f"__limit{a.limit}" if a.limit else "")
+name = f"{a.out}/{a.task}__{a.model.split('/')[-1]}" + ("" if a.orders == "all" else f"__{a.orders}") + (f"__limit{a.limit}" if a.limit else "")
 part, P, start = name + ".part.npz", np.full((len(samples), V, k), np.nan), 0
 if os.path.exists(part):
     z = np.load(part); start = int(z["done"]); P[:start] = z["P"][:start]; print(f"[resume] {start}", flush=True)
