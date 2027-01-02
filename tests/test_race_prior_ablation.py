@@ -1,5 +1,7 @@
 from pathlib import Path
 import importlib.util
+import json
+import tempfile
 import unittest
 
 import numpy as np
@@ -49,6 +51,29 @@ class TestRacePriorAblation(unittest.TestCase):
                 prefix_ids=[],
                 k=2,
             )
+
+    def _load(self, sample_ids):
+        rows = [
+            {"type": "result", "data": {"idx": i, "probs": probs, "ideal": ideal}}
+            for i, (probs, ideal) in zip(
+                sample_ids,
+                [([[0.9, 0.1]], "A"), ([[0.9, 0.1]], "B"), ([[0.2, 0.8]], "B")],
+            )
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "race.jsonl"
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            return _ablation.load_results(path, "AB")
+
+    def test_load_results_keeps_distinct_rows(self):
+        probs, labels = self._load([0, 1, 2])
+        self.assertEqual(len(probs), 3)
+        self.assertEqual(list(labels), [0, 1, 1])
+
+    def test_load_results_rejects_duplicate_idx(self):
+        # A question scored twice would be counted twice in every accuracy.
+        with self.assertRaisesRegex(ValueError, "duplicate result idx: 0"):
+            self._load([0, 1, 0])
 
 
 if __name__ == "__main__":

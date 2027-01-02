@@ -11,6 +11,7 @@ import numpy as np
 def load_results(path: Path, option_ids: Sequence[str]) -> tuple:
     per_sample_probs = []
     labels = []
+    seen_ids = set()
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             text = line.strip()
@@ -20,6 +21,10 @@ def load_results(path: Path, option_ids: Sequence[str]) -> tuple:
             if row.get("type") != "result":
                 continue
             data = row["data"]
+            sample_id = int(data["idx"])
+            if sample_id in seen_ids:
+                raise ValueError(f"duplicate result idx: {sample_id}")
+            seen_ids.add(sample_id)
             per_sample_probs.append(
                 np.asarray(data["probs"], dtype=np.float64)
             )
